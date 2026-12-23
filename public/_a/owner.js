@@ -1,0 +1,18 @@
+import {h,toast,api,login} from './ui.js';
+const app=document.getElementById('app');
+const gen=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint32Array(10));return[...r].map(x=>a[x%a.length]).join('')};
+async function start(){try{draw((await api('owner/list')).menus)}catch(e){login('لوحة المصمم','owner/login',start,e.status===401?'':e.message)}}
+function qr(m){const q=qrcode(0,'Q');q.addData(location.origin+'/'+m.slug);q.make();const n=q.getModuleCount(),s=Math.floor(1600/(n+8)),c=h('canvas',{width:s*(n+8),height:s*(n+8)}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+4)*s,(r+4)*s,s,s);
+  c.toBlob(b=>{const a=h('a',{href:URL.createObjectURL(b),download:'qr-'+m.slug+'.png'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)})}
+const given=(slug,name,password)=>`لوحة تحكم منيو ${name}\n${location.origin}/${slug}/admin\nكلمة المرور: ${password}`;
+function handover(slug,name,pw){const t=h('textarea',{readonly:true,rows:3},given(slug,name,pw));t.value=given(slug,name,pw);
+  document.getElementById('hand').replaceChildren(h('div',{class:'card',style:'border-color:#0b6b72'},h('h2',{},'أرسل هذه البيانات للعميل'),h('p',{class:'hint'},'لن تظهر كلمة المرور مرة أخرى بعد إغلاق الصفحة.'),t,h('div',{},h('button',{class:'go',type:'button',onclick:async()=>{try{await navigator.clipboard.writeText(t.value);toast('تم النسخ')}catch{t.select();toast('انسخ النص المحدد')}}},'نسخ'))));scrollTo({top:0})}
+function draw(menus){
+  const f={name:h('input',{required:true,maxlength:60}),slug:h('input',{required:true,dir:'ltr',pattern:'[a-z][a-z0-9\\-]{1,30}',placeholder:'matam-name',autocapitalize:'none'}),password:h('input',{required:true,dir:'ltr',minlength:8,value:gen(),autocomplete:'off'})};
+  app.replaceChildren(h('header',{class:'bar'},h('h1',{},'لوحة المصمم'),h('button',{type:'button',onclick:async()=>{await api('logout',{method:'POST'}).catch(()=>{});location.reload()}},'خروج')),
+    h('main',{class:'own'},h('div',{id:'hand'}),
+      h('section',{class:'grid',style:'display:grid;gap:14px'},h('h2',{},'المطاعم'),menus.map(m=>h('div',{class:'card'},h('div',{},h('h3',{},m.name),h('bdi',{class:'hint',dir:'ltr'},location.host+'/'+m.slug)),!m.haspw&&h('p',{class:'err'},'لم تُحدد كلمة مرور للعميل بعد'),
+        h('div',{class:'row'},h('a',{class:'btn',href:'/'+m.slug+'/admin'},'تعديل المنيو'),h('a',{class:'btn',href:'/'+m.slug,target:'_blank',rel:'noopener'},'فتح المنيو'),h('button',{type:'button',onclick:()=>qr(m)},'تنزيل الباركود'),
+          h('button',{type:'button',onclick:e=>{const p=h('input',{dir:'ltr',value:gen(),minlength:8,'aria-label':'كلمة المرور الجديدة',autocomplete:'off'}),b=e.target;b.replaceWith(p,h('button',{type:'button',class:'go',onclick:async()=>{try{await api('owner/password',{method:'POST',body:{slug:m.slug,password:p.value}});const v=p.value;await start();handover(m.slug,m.name,v)}catch(x){toast(x.message,{bad:true})}}},'اعتماد كلمة المرور'));p.style.flex='1 1 160px';p.style.width='auto';p.select()}},m.haspw?'كلمة مرور جديدة':'تعيين كلمة مرور'))))),
+      h('form',{class:'card',onsubmit:async e=>{e.preventDefault();const b=Object.fromEntries(Object.entries(f).map(([k,i])=>[k,i.value.trim()]));try{await api('owner/create',{method:'POST',body:b});await start();handover(b.slug,b.name,b.password)}catch(x){toast(x.message,{bad:true})}}},h('h2',{},'إضافة مطعم'),h('div',{class:'grid2'},h('label',{class:'f'},'اسم المطعم',f.name),h('label',{class:'f'},'اسم الرابط بالإنجليزية',f.slug,h('small',{},'يظهر في الباركود ولا يمكن تغييره لاحقًا')),h('label',{class:'f'},'كلمة مرور العميل',f.password)),h('div',{},h('button',{class:'go'},'إنشاء المنيو')))))}
+start();

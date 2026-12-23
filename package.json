@@ -1,0 +1,12 @@
+{
+  "name": "menus",
+  "private": true,
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.60.0" },
+  "cloudflare": {
+    "bindings": {
+      "OWNER_PASSWORD": { "description": "كلمة مرور لوحة المصمم. اختر كلمة طويلة (12 حرفًا أو أكثر) ولا تشاركها." },
+      "DB": { "description": "قاعدة بيانات المنيوهات والصور" }
+    }
+  }
+}
